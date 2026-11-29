@@ -1,3 +1,10 @@
+## [1.6.36](https://github.com/jorisdejosselin/sproutvibe/compare/v1.6.35...v1.6.36) (2026-11-29)
+
+
+### Bug Fixes
+
+* **renovate:** merge the duplicate description key ([6204c8f](https://github.com/jorisdejosselin/sproutvibe/commit/6204c8f8f58c4a59a747c16f094676d7d8dfd741))
+
 ## [1.6.35](https://github.com/jorisdejosselin/sproutvibe/compare/v1.6.34...v1.6.35) (2026-11-26)
 
 ## [1.6.34](https://github.com/jorisdejosselin/sproutvibe/compare/v1.6.33...v1.6.34) (2026-11-26)
