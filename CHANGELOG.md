@@ -1,3 +1,5 @@
+## [1.6.41](https://github.com/jorisdejosselin/sproutvibe/compare/v1.6.40...v1.6.41) (2026-12-13)
+
 ## [1.6.40](https://github.com/jorisdejosselin/sproutvibe/compare/v1.6.39...v1.6.40) (2026-12-10)
 
 ## [1.6.39](https://github.com/jorisdejosselin/sproutvibe/compare/v1.6.38...v1.6.39) (2026-12-06)
