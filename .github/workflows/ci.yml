@@ -92,6 +92,47 @@ jobs:
       - name: Build ${{ matrix.image }} image
         run: docker build ${{ matrix.context }}
 
+  # Same build as the APK job in release.yml, without signing. Renovate merges
+  # on green CI, and an Android dependency can need a newer compileSdk than
+  # variables.gradle has; without this job that only shows up at release time.
+  android-build:
+    name: Android APK build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies and build
+        run: |
+          npm ci
+          npm run build
+
+      - name: Generate Android icons
+        run: npx capacitor-assets generate --android
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - uses: actions/setup-java@v6
+        with:
+          java-version: "25.0.5+100000002.0.LTS"
+          distribution: temurin
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Build release APK
+        run: ./gradlew assembleRelease
+        working-directory: frontend/android
+
   pre-commit:
     name: Pre-commit hooks
     runs-on: ubuntu-latest
