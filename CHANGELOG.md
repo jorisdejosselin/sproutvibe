@@ -1,3 +1,10 @@
+## [1.7.1](https://github.com/jorisdejosselin/sproutvibe/compare/v1.7.0...v1.7.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **android:** compile against SDK 37 so the APK builds again ([0d5ed90](https://github.com/jorisdejosselin/sproutvibe/commit/0d5ed90d6df19de4d222671c5cc5921cfcc57f76))
+
 # [1.7.0](https://github.com/jorisdejosselin/sproutvibe/compare/v1.6.42...v1.7.0) (2026-12-17)
 
 
