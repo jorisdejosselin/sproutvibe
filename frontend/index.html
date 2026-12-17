@@ -31,6 +31,22 @@
         s.src = '/stats/s.js';
         s.setAttribute('data-website-id', 'ec9a91c4-9df4-4439-b7aa-bdac1302cd07');
         document.head.appendChild(s);
+
+        // Tells people from bots: after a real tap, key press or scroll and 10
+        // seconds on the page, the session gets one property, engaged = yes.
+        // What was pressed is never sent. sproutvibe.net/privacy describes it.
+        (function () {
+          var acted = false, sent = false;
+          function mark() {
+            if (sent || !acted || performance.now() < 10000 || !window.umami) return;
+            sent = true;
+            window.umami.identify({ engaged: 'yes' });
+          }
+          ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(function (type) {
+            addEventListener(type, function (e) { if (e.isTrusted) { acted = true; mark(); } }, { passive: true });
+          });
+          setTimeout(mark, 10000);
+        })();
       }
     </script>
     <meta name="theme-color" content="#16a34a" />
