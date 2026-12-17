@@ -1,3 +1,10 @@
+# [1.7.0](https://github.com/jorisdejosselin/sproutvibe/compare/v1.6.42...v1.7.0) (2026-12-17)
+
+
+### Features
+
+* **demo:** mark demo sessions where someone interacted, to tell people from bots ([3b1cfb8](https://github.com/jorisdejosselin/sproutvibe/commit/3b1cfb8fc88df13983129dd0f4d28e9021104f4a))
+
 ## [1.6.42](https://github.com/jorisdejosselin/sproutvibe/compare/v1.6.41...v1.6.42) (2026-12-17)
 
 ## [1.6.41](https://github.com/jorisdejosselin/sproutvibe/compare/v1.6.40...v1.6.41) (2026-12-13)
