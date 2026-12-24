@@ -5,6 +5,8 @@ export const createSchedule = (plantId, data) => api.post(`/plants/${plantId}/sc
 export const updateSchedule = (plantId, scheduleId, data) => api.patch(`/plants/${plantId}/schedules/${scheduleId}`, data).then(r => r.data)
 export const deleteSchedule = (plantId, scheduleId) => api.delete(`/plants/${plantId}/schedules/${scheduleId}`)
 export const markDone = (plantId, scheduleId) => api.post(`/plants/${plantId}/schedules/${scheduleId}/done`).then(r => r.data)
+// Omit days to let the server pick a delay that suits the task's interval
+export const snoozeSchedule = (plantId, scheduleId, days) => api.post(`/plants/${plantId}/schedules/${scheduleId}/snooze`, { days }).then(r => r.data)
 export const getDueTasks = () => api.get('/schedules/due').then(r => r.data)
 export const getScheduleSummary = () => api.get('/schedules/summary').then(r => r.data)
 

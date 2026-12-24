@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { getPlant, updatePlant, deletePlant, uploadPlantPhoto } from '../api/plants'
-import { getSchedules, createSchedule, updateSchedule, markDone, deleteSchedule } from '../api/watering'
+import { getSchedules, createSchedule, updateSchedule, markDone, deleteSchedule, snoozeSchedule } from '../api/watering'
 import { resolveMediaUrl } from '../api/client'
 import { getEntries } from '../api/journal'
 import { formatDistanceToNow, format } from 'date-fns'
@@ -65,6 +65,11 @@ export default function PlantDetailPage() {
     setSchedules((prev) => prev.map((s) => s.id === updated.id ? updated : s))
     setJustDone((prev) => ({ ...prev, [schedule.id]: true }))
     setTimeout(() => setJustDone((prev) => ({ ...prev, [schedule.id]: false })), 2000)
+  }
+
+  const handleStillWet = async (schedule) => {
+    const updated = await snoozeSchedule(id, schedule.id)
+    setSchedules((prev) => prev.map((s) => s.id === updated.id ? updated : s))
   }
 
   const handleAddSchedule = async () => {
@@ -214,7 +219,7 @@ export default function PlantDetailPage() {
                       </button>
                       {s.next_due_at && (
                         <p className={`text-xs ${isDue ? 'text-orange-600 dark:text-orange-400 font-medium' : 'text-gray-400 dark:text-gray-500'}`}>
-                          {isDue ? 'Overdue' : 'Due'} {formatDistanceToNow(new Date(s.next_due_at), { addSuffix: true })}
+                          {s.snoozed_until ? (isDue ? 'Check again, due' : 'Snoozed, check again') : isDue ? 'Overdue' : 'Due'} {formatDistanceToNow(new Date(s.next_due_at), { addSuffix: true })}
                         </p>
                       )}
                     </div>
@@ -228,6 +233,13 @@ export default function PlantDetailPage() {
                     </button>
                     <button onClick={() => handleDeleteSchedule(s.id)} className="text-gray-300 dark:text-gray-600 hover:text-red-400 text-lg shrink-0">×</button>
                   </div>
+
+                  {isDue && s.task_type === 'water' && (
+                    <button onClick={() => handleStillWet(s)}
+                      className="mt-3 w-full border border-gray-300 dark:border-gray-600 py-1.5 rounded-lg text-xs font-medium text-gray-700 dark:text-gray-300 hover:border-green-400 transition-colors">
+                      Soil still wet? Remind me later
+                    </button>
+                  )}
 
                   {isEditing && (
                     <div className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-700 space-y-2">
