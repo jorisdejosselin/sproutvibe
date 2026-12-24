@@ -180,7 +180,8 @@ async def send_due_notifications():
         today_end = now.replace(hour=23, minute=59, second=59)
 
         # Fetch all active schedules and filter in Python so each schedule's
-        # notify_days_before offset can be applied individually.
+        # notify_days_before offset can be applied individually. A snoozed task
+        # ignores the offset: "check again in 2 days" must not notify today.
         all_active = (
             db.query(CareSchedule)
             .filter(CareSchedule.is_active, CareSchedule.next_due_at.isnot(None))
@@ -189,7 +190,9 @@ async def send_due_notifications():
         due_schedules = [
             s
             for s in all_active
-            if s.next_due_at - timedelta(days=s.notify_days_before) <= today_end
+            if s.next_due_at
+            - timedelta(days=0 if s.snoozed_until else s.notify_days_before)
+            <= today_end
         ]
 
         # Group by user
@@ -199,7 +202,10 @@ async def send_due_notifications():
             plant = db.query(Plant).filter(Plant.id == s.plant_id).first()
             if not plant:
                 continue
-            label = f"{s.task_type} your {plant.name}"
+            if s.snoozed_until and s.task_type == "water":
+                label = f"check if {plant.name}'s soil is dry yet"
+            else:
+                label = f"{s.task_type} your {plant.name}"
             if s.next_due_at < now:
                 user_overdue[plant.owner_id].append(label)
             else:
@@ -306,6 +312,7 @@ def _run_migrations():
     migrations: list[str] = [
         _add_col("care_schedules", "notify_hour", "INTEGER NOT NULL DEFAULT 8"),
         _add_col("care_schedules", "notify_days_before", "INTEGER NOT NULL DEFAULT 0"),
+        _add_col("care_schedules", "snoozed_until", "TIMESTAMP"),
         _add_col("users", "is_demo", bool_col),
         _add_col("users", "demo_expires_at", "TIMESTAMP"),
         _add_col("users", "token_version", "INTEGER NOT NULL DEFAULT 0"),
