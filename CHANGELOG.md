@@ -1,3 +1,10 @@
+# [1.8.0](https://github.com/jorisdejosselin/sproutvibe/compare/v1.7.6...v1.8.0) (2026-12-27)
+
+
+### Features
+
+* add "soil still wet" snooze for watering ([48c23ab](https://github.com/jorisdejosselin/sproutvibe/commit/48c23ab0c2e5fdb5faadede2f18e0c8b19920a18))
+
 ## [1.7.6](https://github.com/jorisdejosselin/sproutvibe/compare/v1.7.5...v1.7.6) (2026-12-27)
 
 ## [1.7.5](https://github.com/jorisdejosselin/sproutvibe/compare/v1.7.4...v1.7.5) (2026-12-27)
