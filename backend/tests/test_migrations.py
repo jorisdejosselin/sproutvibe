@@ -65,3 +65,9 @@ def test_postgres_repairs_an_existing_integer_column(monkeypatch):
 def test_sqlite_does_not_attempt_the_postgres_repair(monkeypatch):
     sql = " ".join(_statements("sqlite", monkeypatch))
     assert "DO $$" not in sql
+
+
+def test_snooze_column_is_added_to_existing_databases(monkeypatch):
+    for dialect in ("sqlite", "postgresql"):
+        sql = " ".join(_statements(dialect, monkeypatch))
+        assert "snoozed_until TIMESTAMP" in sql

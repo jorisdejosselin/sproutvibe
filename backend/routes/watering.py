@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from core.database import get_db
@@ -21,6 +21,7 @@ class ScheduleOut(BaseModel):
     notify_days_before: int
     last_done_at: datetime | None
     next_due_at: datetime | None
+    snoozed_until: datetime | None
     is_active: bool
     created_at: datetime
 
@@ -42,6 +43,10 @@ class ScheduleUpdate(BaseModel):
     is_active: bool | None = None
 
 
+class SnoozeRequest(BaseModel):
+    days: int | None = Field(default=None, ge=1, le=30)
+
+
 def _get_plant(plant_id: int, db: Session, user: User) -> Plant:
     plant = (
         db.query(Plant).filter(Plant.id == plant_id, Plant.owner_id == user.id).first()
@@ -54,6 +59,11 @@ def _get_plant(plant_id: int, db: Session, user: User) -> Plant:
 def _compute_next_due(last_done_at: datetime | None, frequency_days: int) -> datetime:
     base = last_done_at or datetime.utcnow()
     return base + timedelta(days=frequency_days)
+
+
+def _default_snooze_days(frequency_days: int) -> int:
+    """About a quarter of the interval: 1 day for a fern, a week for a cactus."""
+    return max(1, min(7, round(frequency_days / 4)))
 
 
 @router.get("/", response_model=list[ScheduleOut])
@@ -132,6 +142,36 @@ def mark_done(
     schedule.next_due_at = _compute_next_due(
         schedule.last_done_at, schedule.frequency_days
     )
+    schedule.snoozed_until = None
+    db.commit()
+    db.refresh(schedule)
+    return schedule
+
+
+@router.post("/{schedule_id}/snooze", response_model=ScheduleOut)
+def snooze_schedule(
+    plant_id: int,
+    schedule_id: int,
+    data: SnoozeRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Postpone a task without marking it done, e.g. because the soil is still wet."""
+    _get_plant(plant_id, db, current_user)
+    schedule = (
+        db.query(CareSchedule)
+        .filter(CareSchedule.id == schedule_id, CareSchedule.plant_id == plant_id)
+        .first()
+    )
+    if not schedule:
+        raise HTTPException(status_code=404, detail="Schedule not found")
+    days = data.days or _default_snooze_days(schedule.frequency_days)
+    check_at = datetime.utcnow() + timedelta(days=days)
+    # Never pull a task that is not due yet closer than it already was.
+    if schedule.next_due_at:
+        check_at = max(check_at, schedule.next_due_at)
+    schedule.next_due_at = check_at
+    schedule.snoozed_until = check_at
     db.commit()
     db.refresh(schedule)
     return schedule

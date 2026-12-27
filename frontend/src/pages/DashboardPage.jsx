@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getDueTasks, markDone, getScheduleSummary } from '../api/watering'
+import { getDueTasks, markDone, getScheduleSummary, snoozeSchedule } from '../api/watering'
 import { getPlants, getHealthSummary } from '../api/plants'
 import { getVapidPublicKey, subscribeUser } from '../api/notifications'
 import { useAuth } from '../hooks/useAuth'
@@ -65,6 +65,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true)
   const [notifBanner, setNotifBanner] = useState(false)
   const [notifSubscribing, setNotifSubscribing] = useState(false)
+  const [snoozed, setSnoozed] = useState(null)  // last postponed task
 
   const load = async () => {
     const [tasks, plantList, summary, health] = await Promise.all([
@@ -88,11 +89,21 @@ export default function DashboardPage() {
     }
   }, [])
 
-  const handleDone = async (task) => {
-    await markDone(task.plant_id, task.id)
+  const removeDueTask = (task) => {
     setDueTasks((prev) => prev.filter((t) => t.id !== task.id))
     // Refresh summary so badges update
     getScheduleSummary().catch(() => []).then(summary => setSummaryMap(buildSummaryMap(summary)))
+  }
+
+  const handleDone = async (task) => {
+    await markDone(task.plant_id, task.id)
+    setSnoozed(null)
+    removeDueTask(task)
+  }
+
+  const handleStillWet = async (task) => {
+    setSnoozed(await snoozeSchedule(task.plant_id, task.id))
+    removeDueTask(task)
   }
 
   const handleEnableNotifications = async () => {
@@ -157,6 +168,11 @@ export default function DashboardPage() {
           {/* Due tasks column */}
           <div className="md:col-span-1">
             <h3 className="font-semibold text-gray-700 dark:text-gray-300 mb-3">Due tasks</h3>
+            {snoozed && (
+              <p role="status" className="mb-3 text-xs text-gray-500 dark:text-gray-400">
+                💧 We'll remind you to check {plantMap[snoozed.plant_id]?.name || 'this plant'} again {formatDistanceToNow(new Date(snoozed.next_due_at), { addSuffix: true })}.
+              </p>
+            )}
             {dueTasks.length === 0 ? (
               <div className="bg-green-50 dark:bg-green-900/30 rounded-2xl p-6 text-center">
                 <div className="text-3xl mb-2">✅</div>
@@ -177,15 +193,26 @@ export default function DashboardPage() {
                       <div className="flex-1 min-w-0">
                         <p className="font-medium text-gray-800 dark:text-gray-100 text-sm truncate">{plant?.name || 'Unknown'}</p>
                         <p className="text-xs text-gray-500 dark:text-gray-400">
-                          {TASK_ICONS[task.task_type]} {task.task_type} · {formatDistanceToNow(new Date(task.next_due_at))} ago
+                          {TASK_ICONS[task.task_type]} {task.snoozed_until ? 'check soil' : task.task_type} · {formatDistanceToNow(new Date(task.next_due_at))} ago
                         </p>
                       </div>
-                      <button
-                        onClick={() => handleDone(task)}
-                        className="shrink-0 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-xs px-2.5 py-1.5 rounded-lg font-medium hover:bg-green-200 dark:hover:bg-green-900/50 transition-colors"
-                      >
-                        Done
-                      </button>
+                      <div className="shrink-0 flex flex-col gap-1.5">
+                        <button
+                          onClick={() => handleDone(task)}
+                          className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-xs px-2.5 py-1.5 rounded-lg font-medium hover:bg-green-200 dark:hover:bg-green-900/50 transition-colors"
+                        >
+                          Done
+                        </button>
+                        {task.task_type === 'water' && (
+                          <button
+                            onClick={() => handleStillWet(task)}
+                            title="Soil still wet? Remind me later"
+                            className="border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 text-xs px-2.5 py-1.5 rounded-lg font-medium hover:border-green-400 transition-colors"
+                          >
+                            Still wet
+                          </button>
+                        )}
+                      </div>
                     </div>
                   )
                 })}

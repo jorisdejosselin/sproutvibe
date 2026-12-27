@@ -18,6 +18,8 @@ class CareSchedule(Base):
     notify_days_before = Column(
         Integer, default=0, nullable=False
     )  # notify N days before due
+    # Set while a task is postponed ("soil still wet"); cleared once it is done.
+    snoozed_until = Column(DateTime, nullable=True)
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
